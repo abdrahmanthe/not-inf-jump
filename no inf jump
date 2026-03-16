@@ -1,0 +1,85 @@
+-- Optimized Infinite Jump + Speed Control
+local player = game.Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+
+-- Wait for character
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+player.CharacterAdded:Connect(function(char)
+	character = char
+	humanoid = char:WaitForChild("Humanoid")
+end)
+
+-- STATES
+local infiniteJumpEnabled = false
+local walkSpeed = humanoid.WalkSpeed
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0,180,0,160)
+frame.Position = UDim2.new(0,20,0.7,0)
+frame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,12)
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,30)
+title.Text = "Player Controls"
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = frame
+
+-- Helper to create buttons
+local function createButton(name, posY)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.8,0,0,30)
+	btn.Position = UDim2.new(0.1,0,0,posY)
+	btn.Text = name
+	btn.BackgroundColor3 = Color3.fromRGB(170,0,0)
+	btn.TextColor3 = Color3.new(1,1,1)
+	btn.Parent = frame
+	Instance.new("UICorner",btn).CornerRadius = UDim.new(0,6)
+	return btn
+end
+
+-- Buttons
+local jumpBtn = createButton("Infinite Jump: OFF", 40)
+local increaseBtn = createButton("Increase Speed (+10)", 80)
+local decreaseBtn = createButton("Decrease Speed (-10)", 120)
+
+-- Toggle Infinite Jump
+jumpBtn.MouseButton1Click:Connect(function()
+	infiniteJumpEnabled = not infiniteJumpEnabled
+	jumpBtn.Text = "Infinite Jump: "..(infiniteJumpEnabled and "ON" or "OFF")
+	jumpBtn.BackgroundColor3 = infiniteJumpEnabled and Color3.fromRGB(0,170,0) or Color3.fromRGB(170,0,0)
+end)
+
+-- Infinite jump listener
+UIS.JumpRequest:Connect(function()
+	if infiniteJumpEnabled then
+		humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
+
+-- Increase Speed
+increaseBtn.MouseButton1Click:Connect(function()
+	walkSpeed = walkSpeed + 10
+	humanoid.WalkSpeed = walkSpeed
+end)
+
+-- Decrease Speed
+decreaseBtn.MouseButton1Click:Connect(function()
+	walkSpeed = math.max(16, walkSpeed - 10) -- Minimum 16
+	humanoid.WalkSpeed = walkSpeed
+end)
+
+-- Low-end optimization:
+-- No loops running constantly, only listens for events (JumpRequest & button clicks)
